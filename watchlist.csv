@@ -1,0 +1,10 @@
+類型（自選股/追蹤產業）,代碼/名稱,相關關鍵字或供應鏈別名（逗號分隔）,啟用
+自選股,2330 台積電,"TSMC, CoWoS, 先進封裝, 2奈米, N2, 晶圓代工",TRUE
+自選股,2317 鴻海,"Foxconn, GB200, GB300, AI伺服器, NVL72",TRUE
+自選股,2408 南亞科,"DRAM, DDR4, DDR5, 記憶體",TRUE
+自選股,NVDA 輝達,"NVIDIA, Blackwell, Rubin, CUDA, GPU",TRUE
+自選股,MU 美光,"Micron, HBM, HBM3E, HBM4, DRAM, NAND",TRUE
+追蹤產業,AI 伺服器與散熱,"液冷, 水冷, AI伺服器, 電源供應器, BBU, CDUs",TRUE
+追蹤產業,記憶體 / HBM,"記憶體, DRAM, NAND, HBM, SK海力士, 三星記憶體",TRUE
+追蹤產業,資安與密碼學,"資安, 後量子密碼, PQC, 密碼學, 加密, cybersecurity, zero-day",TRUE
+追蹤產業,矽光子 / CPO,"矽光子, CPO, 光通訊, silicon photonics, 800G, 1.6T",TRUE
