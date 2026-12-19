@@ -2,9 +2,9 @@
 """
 台灣事件型／趨勢型投資 — GitHub Actions + Python 自動化雙引擎早報
 
-每日台灣時間 08:00 自動執行兩大模組，並透過 LINE Messaging API 單次雙氣泡推播（只計 1 則額度）：
-- 氣泡 1（前）：🔥 48 小時熱門 Top 5 財經事件（整合 Google News 財經/科技頭條 + Hacker News 熱門討論 + PTT Stock 爆文，經 Gemini 跨源聚類排序）
-- 氣泡 2（後）：📊 趨勢投資早報（精選 RSS 四大分類過濾 + 二階效應推論 + 自選股/產業觀察清單優先通知）
+每日台灣時間 08:00 自動執行兩大模組，並整合為「單一則 LINE 訊息」推播（節省推播額度，內建 5,000 字防截斷保護）：
+- PART 1（前）：🔥 48 小時熱門 Top 5 財經事件（整合 Google News 財經/科技頭條 + Hacker News 熱門討論 + PTT Stock 爆文，經 Gemini 跨源聚類排序）
+- PART 2（後）：📊 趨勢投資早報（精選 RSS 四大分類過濾 + 二階效應推論 + 自選股/產業觀察清單優先通知）
 
 同時支援：
 - 本地 output/news_digest.csv 自動去重存檔（免接 Google Sheets 即可獨立運作）
@@ -804,7 +804,7 @@ def append_to_google_sheet(spreadsheet: Any | None, rows: list[list[Any]]) -> No
 
 
 # =====================================================================
-# 輸出層：LINE 雙氣泡（熱門 Top 5 在前、趨勢早報在後） & Gmail HTML
+# 輸出層：單則整合 LINE 推播（PART 1 熱門 Top 5 在前、PART 2 趨勢早報在後） & Gmail HTML
 # =====================================================================
 def short_category(cat: str) -> str:
     if "影響人類" in cat:
@@ -818,63 +818,105 @@ def short_category(cat: str) -> str:
     return cat
 
 
-def build_hot_top5_line_text(hot_top5: list[dict[str, Any]], now_str: str) -> str:
-    lines = [f"【🔥 48小時熱門 Top 5 財經事件｜{now_str[:10]}】"]
-    if not hot_top5:
-        lines.append("今日暫無彙整出 48 小時熱門事件。")
-        return "\n".join(lines)
-
-    for idx, item in enumerate(hot_top5, start=1):
-        lines.append("")
-        lines.append(f"{idx}. {item['topic']}")
-        if item["why_hot"]:
-            lines.append(f"熱議：{item['why_hot']}")
-        if item["market_focus"]:
-            lines.append(f"焦點：{item['market_focus']}")
-        if item["sectors"]:
-            lines.append(f"連動：{'、'.join(item['sectors'])}")
-        if item["link"]:
-            lines.append(item["link"])
-
-    return "\n".join(lines)[:4900]
-
-
-def build_trend_digest_line_text(
-    items: list[dict[str, Any]],
+def build_combined_line_text(
+    hot_top5: list[dict[str, Any]],
+    trend_items: list[dict[str, Any]],
     priority_count: int,
     now_str: str,
     sheet_url: str,
+    max_chars: int = 4900,
 ) -> str:
-    top_items = items[:8]
-    lines = [f"【📊 趨勢投資早報｜{now_str[:10]}】"]
+    """
+    將「PART 1 48小時熱門 Top 5」與「PART 2 趨勢投資早報」合併為單一則 LINE 文字訊息，
+    使用明確分隔線與區塊標題，並動態控制字數在 5,000 字上限內，確保不截斷網址或句子。
+    """
+    date_str = now_str[:10]
+    divider = "━━━━━━━━━━━━━━━━━━"
 
-    if not top_items:
-        lines.append("今日 RSS 來源中無新增符合趨勢門檻的訊號。")
+    # === 頂部總標題 + PART 1：48 小時熱門 Top 5 ===
+    lines: list[str] = [
+        f"📅 每日投資早報｜{date_str}",
+        "",
+        divider,
+        "🔥 PART 1｜48小時熱門 Top 5 財經事件",
+        divider,
+    ]
+
+    if not hot_top5:
+        lines.append("今日暫無彙整出 48 小時熱門事件。")
     else:
-        if priority_count > 0:
-            lines.append(f"🚨 命中觀察清單 {priority_count} 則（共 {len(items)} 則訊號）")
-        else:
-            lines.append(f"共篩選出 {len(items)} 則，重點如下：")
-
-        for item in top_items:
+        for idx, item in enumerate(hot_top5, start=1):
             lines.append("")
-            prefix = "🚨優先｜" if item["is_priority"] else ""
-            lines.append(f"[{prefix}{item['score']}分｜{short_category(item['category'])}]")
-            if item["watchlist_hits"]:
-                lines.append(f"命中：{'、'.join(item['watchlist_hits'])}")
-            lines.append(item["summary"])
+            lines.append(f"{idx}. {item['topic']}")
+            if item["why_hot"]:
+                lines.append(f"• 熱議：{item['why_hot']}")
+            if item["market_focus"]:
+                lines.append(f"• 焦點：{item['market_focus']}")
             if item["sectors"]:
-                lines.append(f"連動：{'、'.join(item['sectors'])}")
-            lines.append(item["link"])
+                lines.append(f"• 連動：{'、'.join(item['sectors'])}")
+            if item["link"]:
+                lines.append(item["link"])
 
+    # === PART 2：趨勢投資早報 ===
+    lines.extend(
+        [
+            "",
+            divider,
+            "📊 PART 2｜趨勢投資早報（四大分類）",
+            divider,
+        ]
+    )
+
+    footer_lines: list[str] = []
     if sheet_url:
-        lines.append("")
-        lines.append(f"完整試算表：{sheet_url}")
+        footer_lines.append(f"📎 完整試算表：{sheet_url}")
 
-    return "\n".join(lines)[:4900]
+    if not trend_items:
+        lines.append("今日 RSS 來源中無新增符合趨勢門檻的訊號。")
+        if footer_lines:
+            lines.append("")
+            lines.extend(footer_lines)
+        return "\n".join(lines)[:max_chars]
+
+    if priority_count > 0:
+        lines.append(f"🚨 命中觀察清單 {priority_count} 則（共 {len(trend_items)} 則訊號）")
+    else:
+        lines.append(f"共篩選出 {len(trend_items)} 則趨勢訊號，精選如下：")
+
+    # 預留底部提示與試算表連結的字元空間
+    reserve_len = 80 + sum(len(x) + 1 for x in footer_lines)
+    base_text = "\n".join(lines)
+    shown_count = 0
+
+    for item in trend_items[:8]:
+        block_lines = [""]
+        prefix = "🚨優先｜" if item["is_priority"] else ""
+        block_lines.append(f"[{prefix}{item['score']}分｜{short_category(item['category'])}]")
+        if item["watchlist_hits"]:
+            block_lines.append(f"• 命中：{'、'.join(item['watchlist_hits'])}")
+        block_lines.append(f"• {item['summary']}")
+        if item["sectors"]:
+            block_lines.append(f"• 連動：{'、'.join(item['sectors'])}")
+        if item["link"]:
+            block_lines.append(item["link"])
+
+        block_text = "\n".join(block_lines)
+        if len(base_text) + 1 + len(block_text) + reserve_len > max_chars:
+            break
+        base_text += "\n" + block_text
+        shown_count += 1
+
+    remaining = len(trend_items) - shown_count
+    if remaining > 0:
+        base_text += f"\n\n⋯ 其餘 {remaining} 則請見 Repo 的 output/news_digest.csv"
+
+    if footer_lines:
+        base_text += "\n\n" + "\n".join(footer_lines)
+
+    return base_text[:max_chars]
 
 
-def send_line_dual_digest(
+def send_line_single_digest(
     hot_top5: list[dict[str, Any]],
     trend_items: list[dict[str, Any]],
     priority_count: int,
@@ -882,9 +924,9 @@ def send_line_dual_digest(
     sheet_url: str,
 ) -> None:
     """
-    透過 LINE Messaging API 單次 Push 發送 2 個訊息氣泡（只消耗 1 則推播額度）：
-    - 氣泡 1（在前）：48 小時熱門 Top 5 財經事件
-    - 氣泡 2（在後）：trend_news_digest 趨勢投資早報
+    透過 LINE Messaging API 單次 Push 發送「1 則」整合文字訊息（極省額度）：
+    - 上半部：🔥 PART 1｜48小時熱門 Top 5 財經事件
+    - 下半部：📊 PART 2｜趨勢投資早報（四大分類）
     """
     token = os.getenv("LINE_CHANNEL_TOKEN", "").strip()
     user_id = os.getenv("LINE_USER_ID", "").strip()
@@ -892,25 +934,27 @@ def send_line_dual_digest(
         logger.info("未設定 LINE_CHANNEL_TOKEN 或 LINE_USER_ID，略過 LINE 推播。")
         return
 
-    bubble_hot = build_hot_top5_line_text(hot_top5, now_str)
-    bubble_trend = build_trend_digest_line_text(trend_items, priority_count, now_str, sheet_url)
+    combined_text = build_combined_line_text(
+        hot_top5=hot_top5,
+        trend_items=trend_items,
+        priority_count=priority_count,
+        now_str=now_str,
+        sheet_url=sheet_url,
+    )
 
     resp = requests.post(
         "https://api.line.me/v2/bot/message/push",
         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
         json={
             "to": user_id,
-            "messages": [
-                {"type": "text", "text": bubble_hot},
-                {"type": "text", "text": bubble_trend},
-            ],
+            "messages": [{"type": "text", "text": combined_text}],
         },
         timeout=30,
     )
     if resp.status_code != 200:
-        logger.error("LINE 雙氣泡推播失敗 HTTP %s: %s", resp.status_code, resp.text)
+        logger.error("LINE 推播失敗 HTTP %s: %s", resp.status_code, resp.text)
     else:
-        logger.info("已成功發送 LINE 雙氣泡推播（熱門 Top 5 在前，趨勢早報在後）。")
+        logger.info("已成功發送單則整合 LINE 推播（字數：%d）。", len(combined_text))
 
 
 def render_news_card_html(item: dict[str, Any], is_priority_style: bool) -> str:
@@ -1103,7 +1147,7 @@ def main() -> None:
 
     # 3. 發送整合早報：熱門 Top 5 在前、趨勢早報在後
     send_gmail_digest(hot_top5, kept_results, len(candidates), priority_count, now_str, sheet_url)
-    send_line_dual_digest(hot_top5, kept_results, priority_count, now_str, sheet_url)
+    send_line_single_digest(hot_top5, kept_results, priority_count, now_str, sheet_url)
 
 
 if __name__ == "__main__":
