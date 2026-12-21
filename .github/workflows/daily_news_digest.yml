@@ -2,8 +2,8 @@ name: Daily Trend News Digest
 
 on:
   schedule:
-    # UTC 00:00 = 台灣時間每天早上 08:00
-    - cron: '0 0 * * *'
+    # UTC 週日～週四 22:47 = 台灣時間週一～週五 06:47（避開整點尖峰，約 06:50~07:05 收到）
+    - cron: '47 22 * * 0-4'
   workflow_dispatch:
 
 permissions:
