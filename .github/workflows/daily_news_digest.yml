@@ -1,9 +1,7 @@
 name: Daily Trend News Digest
 
 on:
-  schedule:
-    # UTC 週日～週四 22:47 = 台灣時間週一～週五 06:47（避開整點尖峰，約 06:50~07:05 收到）
-    - cron: '47 22 * * 0-4'
+  # 排程改由 Google Apps Script 每個週一到週五台北 06:47 呼叫 workflow_dispatch 觸發
   workflow_dispatch:
 
 permissions:
