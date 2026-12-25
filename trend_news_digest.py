@@ -67,6 +67,32 @@ RSS_FEEDS = [
         "name": "Google News TW (供應鏈/法說/趨勢)",
         "url": "https://news.google.com/rss/search?q=(AI伺服器+OR+記憶體+OR+資安+OR+半導體+OR+矽光子+OR+CoWoS+OR+法說會)+when:1d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant",
     },
+    # === 新增：台灣前三大免費主流財經媒體 RSS（已實測可連線） ===
+    {
+        "name": "經濟日報 UDN (台股/產業)",
+        "url": "https://money.udn.com/rssfeed/news/1001/5591/5612?ch=money",
+    },
+    {
+        "name": "鉅亨網 cnyes (台股新聞)",
+        "url": "https://news.cnyes.com/rss/v1/news/category/tw_stock",
+    },
+    {
+        "name": "中央社 CNA (產經證券)",
+        "url": "https://feeds.feedburner.com/rsscna/finance",
+    },
+    # === 新增：美國前三大免費主流財經媒體 RSS（已實測可連線） ===
+    {
+        "name": "CNBC Finance",
+        "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664",
+    },
+    {
+        "name": "Investing.com News",
+        "url": "https://www.investing.com/rss/news.rss",
+    },
+    {
+        "name": "Seeking Alpha Market Currents",
+        "url": "https://seekingalpha.com/market_currents.xml",
+    },
 ]
 
 # === 模組 B：48 小時熱門財經事件頭條 RSS（搭配 Hacker News API 與 PTT 股板） ===
@@ -135,7 +161,7 @@ WATCHLIST_HEADERS = [
 MAX_ITEMS_PER_FEED = int(os.getenv("MAX_ITEMS_PER_FEED", "12"))
 MAX_TOTAL_ITEMS = int(os.getenv("MAX_TOTAL_ITEMS", "45"))
 BATCH_SIZE = int(os.getenv("BATCH_SIZE", "12"))
-LOOKBACK_HOURS = int(os.getenv("LOOKBACK_HOURS", "36"))
+LOOKBACK_HOURS = int(os.getenv("LOOKBACK_HOURS", "24"))
 HOT_LOOKBACK_HOURS = int(os.getenv("HOT_LOOKBACK_HOURS", "48"))
 
 DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
