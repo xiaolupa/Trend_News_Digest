@@ -67,6 +67,14 @@ RSS_FEEDS = [
         "name": "Google News TW (供應鏈/法說/趨勢)",
         "url": "https://news.google.com/rss/search?q=(AI伺服器+OR+記憶體+OR+資安+OR+半導體+OR+矽光子+OR+CoWoS+OR+法說會)+when:1d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant",
     },
+    {
+        "name": "Google News EN (生技醫療/機器人/物理AI/自駕車)",
+        "url": "https://news.google.com/rss/search?q=(biotech+OR+FDA+OR+medtech+OR+robotics+OR+%22physical+AI%22+OR+humanoid+OR+robotaxi+OR+%22autonomous+driving%22)+when:1d&hl=en-US&gl=US&ceid=US:en",
+    },
+    {
+        "name": "Google News TW (生技醫療/機器人/物理AI/自駕車)",
+        "url": "https://news.google.com/rss/search?q=(生技+OR+新藥+OR+AI醫療+OR+機器人+OR+人形機器人+OR+物理AI+OR+自駕車+OR+自動駕駛)+when:1d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant",
+    },
     # === 新增：台灣前三大免費主流財經媒體 RSS（已實測可連線） ===
     {
         "name": "經濟日報 UDN (台股/產業)",
@@ -126,6 +134,9 @@ DEFAULT_WATCHLIST_ROWS = [
     ["追蹤產業", "記憶體 / HBM", "記憶體, DRAM, NAND, HBM, SK海力士, 三星記憶體", "TRUE"],
     ["追蹤產業", "資安與密碼學", "資安, 後量子密碼, PQC, 密碼學, 加密, cybersecurity, zero-day", "TRUE"],
     ["追蹤產業", "矽光子 / CPO", "矽光子, CPO, 光通訊, silicon photonics, 800G, 1.6T", "TRUE"],
+    ["追蹤產業", "生技與醫療", "生技, 醫療, 新藥, FDA, 臨床試驗, AI醫療, biotech, healthcare, medtech, pharma", "TRUE"],
+    ["追蹤產業", "機器人與物理 AI", "機器人, 人形機器人, 物理AI, Physical AI, robotics, humanoid, Optimus, Figure", "TRUE"],
+    ["追蹤產業", "自駕車與無人載具", "自駕車, 自動駕駛, Robotaxi, FSD, Waymo, autonomous driving, LiDAR", "TRUE"],
 ]
 
 CATEGORIES = [
