@@ -175,12 +175,12 @@ BATCH_SIZE = int(os.getenv("BATCH_SIZE", "12"))
 LOOKBACK_HOURS = int(os.getenv("LOOKBACK_HOURS", "24"))
 HOT_LOOKBACK_HOURS = int(os.getenv("HOT_LOOKBACK_HOURS", "48"))
 
-DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
+DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip() or "gemini-3.8-flash"
 FALLBACK_MODELS = [
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
-    "gemini-3.6-flash",
-    "gemini-3.8-flash",
 ]
 
 OUTPUT_DIR = Path("output")
@@ -208,6 +208,15 @@ def merge_unique_strings(*groups: list[str]) -> list[str]:
                 seen.add(val)
                 out.append(val)
     return out
+
+
+def normalize_watchlist_hit(raw: str | None) -> str:
+    """移除模型偶爾誤加的「[自選股]」「追蹤產業：」等前綴，避免 CSV 標籤分裂。"""
+    text = str(raw or "").strip()
+    if not text:
+        return ""
+    text = re.sub(r"^[\[【\(]?(?:自選股|追蹤產業|觀察項目)[\]】\)]?[:：\-\s]*", "", text)
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def parse_pub_date(raw: str | None) -> datetime | None:
@@ -800,7 +809,9 @@ def classify_trend_batch(
                 **src,
                 "keep": bool(r.get("keep")),
                 "is_priority": bool(r.get("isPriority")),
-                "watchlist_hits": [str(x) for x in (r.get("watchlistHits") or [])],
+                "watchlist_hits": merge_unique_strings(
+                    [normalize_watchlist_hit(x) for x in (r.get("watchlistHits") or [])]
+                ),
                 "category": str(r.get("category") or "未分類"),
                 "score": int(r.get("score") or 0),
                 "summary": str(r.get("summary") or src["title"]),
