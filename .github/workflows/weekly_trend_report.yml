@@ -1,0 +1,42 @@
+name: Weekly Trend News Report
+
+on:
+  schedule:
+    # 每週日台灣時間 17:00（UTC 週日 09:00）自動執行
+    - cron: '0 9 * * 0'
+  # 亦支援於 GitHub Actions 網頁隨時手動觸發
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-weekly-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Generate and email weekly trend report
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          RECIPIENT_EMAIL: ${{ secrets.RECIPIENT_EMAIL }}
+        run: python weekly_trend_report.py
+
+      - name: Commit weekly report markdown
+        run: |
+          if [ -d output/weekly ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add output/weekly/
+            git diff --cached --quiet || git commit -m "chore: generate weekly trend report $(TZ=Asia/Taipei date +%Y-%m-%d)"
+            git push
+          fi
