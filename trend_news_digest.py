@@ -902,8 +902,7 @@ def build_combined_line_text(
                 lines.append(f"• 焦點：{item['market_focus']}")
             if item["sectors"]:
                 lines.append(f"• 連動：{'、'.join(item['sectors'])}")
-            if item["link"]:
-                lines.append(item["link"])
+            # PART 1 不附新聞連結，讓畫面乾淨（連結仍保留在 Gmail 與 CSV）
 
     # === PART 2：趨勢投資早報 ===
     lines.extend(
@@ -926,17 +925,24 @@ def build_combined_line_text(
             lines.extend(footer_lines)
         return "\n".join(lines)[:max_chars]
 
+    # PART 2 只列分數達門檻（5 分以上）的訊號，其餘請見 CSV
+    min_score = 5
+    shown_items = [x for x in trend_items if x["score"] >= min_score]
+
     if priority_count > 0:
-        lines.append(f"🚨 命中觀察清單 {priority_count} 則（共 {len(trend_items)} 則訊號）")
+        lines.append(f"🚨 命中觀察清單 {priority_count} 則（共 {len(trend_items)} 則訊號），以下只列 {min_score} 分以上")
     else:
-        lines.append(f"共篩選出 {len(trend_items)} 則趨勢訊號，精選如下：")
+        lines.append(f"共篩選出 {len(trend_items)} 則趨勢訊號，以下只列 {min_score} 分以上")
+    if not shown_items:
+        lines.append("")
+        lines.append(f"今日無 {min_score} 分以上的訊號。")
 
     # 預留底部提示與試算表連結的字元空間
     reserve_len = 80 + sum(len(x) + 1 for x in footer_lines)
     base_text = "\n".join(lines)
     shown_count = 0
 
-    for item in trend_items[:8]:
+    for item in shown_items[:8]:
         block_lines = [""]
         prefix = "🚨優先｜" if item["is_priority"] else ""
         block_lines.append(f"[{prefix}{item['score']}分｜{short_category(item['category'])}]")
