@@ -184,7 +184,7 @@ WATCHLIST_HEADERS = [
 
 # === 執行參數 ===
 MAX_ITEMS_PER_FEED = int(os.getenv("MAX_ITEMS_PER_FEED", "12"))
-MAX_TOTAL_ITEMS = int(os.getenv("MAX_TOTAL_ITEMS", "45"))
+MAX_TOTAL_ITEMS = int(os.getenv("MAX_TOTAL_ITEMS", "90"))
 BATCH_SIZE = int(os.getenv("BATCH_SIZE", "12"))
 LOOKBACK_HOURS = int(os.getenv("LOOKBACK_HOURS", "24"))
 HOT_LOOKBACK_HOURS = int(os.getenv("HOT_LOOKBACK_HOURS", "48"))
