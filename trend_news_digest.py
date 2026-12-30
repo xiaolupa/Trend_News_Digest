@@ -101,6 +101,20 @@ RSS_FEEDS = [
         "name": "Seeking Alpha Market Currents",
         "url": "https://seekingalpha.com/market_currents.xml",
     },
+    # === 新增：工商時報、WSJ（2026-12-30 於 GitHub Actions 實測 HTTP 200） ===
+    {
+        # 工商時報官網沒有公開 RSS，且擋程式連線（Cloudflare 驗證頁），改用 Google News 只搜 ctee.com.tw
+        "name": "工商時報 CTEE (Google News)",
+        "url": "https://news.google.com/rss/search?q=site:ctee.com.tw+when:1d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant",
+    },
+    {
+        "name": "WSJ Markets",
+        "url": "https://feeds.content.dowjones.io/public/rss/RSSMarketsMain",
+    },
+    {
+        "name": "WSJ Technology",
+        "url": "https://feeds.content.dowjones.io/public/rss/RSSWSJD",
+    },
 ]
 
 # === 模組 B：48 小時熱門財經事件頭條 RSS（搭配 Hacker News API 與 PTT 股板） ===
