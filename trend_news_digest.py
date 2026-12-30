@@ -593,18 +593,21 @@ def fetch_all_feeds(existing_urls: set[str]) -> list[dict[str, Any]]:
     candidates: list[dict[str, Any]] = []
     headers = {"User-Agent": "Mozilla/5.0 (compatible; TrendDigestPy/1.0)"}
 
+    # 先把每個來源可用的新聞各自收好，再輪流各取 1 則，讓 MAX_TOTAL_ITEMS 平均分給所有來源；
+    # 某家則數不足時，剩下的名額自然由其他家補上。
+    per_feed: list[list[dict[str, Any]]] = []
     for feed in RSS_FEEDS:
         name = feed["name"]
         url = feed["url"]
+        feed_items: list[dict[str, Any]] = []
         try:
             resp = requests.get(url, headers=headers, timeout=20)
             if resp.status_code != 200:
                 logger.warning("略過 %s，HTTP %s", name, resp.status_code)
                 continue
             parsed = parse_feed_xml(resp.text, name)
-            added_for_feed = 0
             for entry in parsed:
-                if added_for_feed >= MAX_ITEMS_PER_FEED:
+                if len(feed_items) >= MAX_ITEMS_PER_FEED:
                     break
                 link = entry["link"]
                 if not link or link in existing_urls or link in seen_in_run:
@@ -612,12 +615,29 @@ def fetch_all_feeds(existing_urls: set[str]) -> list[dict[str, Any]]:
                 if entry["pub_dt"] and entry["pub_dt"] < cutoff:
                     continue
                 seen_in_run.add(link)
-                candidates.append(entry)
-                added_for_feed += 1
-                if len(candidates) >= MAX_TOTAL_ITEMS:
-                    return candidates
+                feed_items.append(entry)
         except Exception as exc:
             logger.warning("抓取 %s 發生錯誤：%s", name, exc)
+        if feed_items:
+            per_feed.append(feed_items)
+
+    round_idx = 0
+    while len(candidates) < MAX_TOTAL_ITEMS:
+        took_any = False
+        for feed_items in per_feed:
+            if round_idx < len(feed_items):
+                candidates.append(feed_items[round_idx])
+                took_any = True
+                if len(candidates) >= MAX_TOTAL_ITEMS:
+                    break
+        if not took_any:
+            break
+        round_idx += 1
+
+    counts: dict[str, int] = {}
+    for item in candidates:
+        counts[item["source"]] = counts.get(item["source"], 0) + 1
+    logger.info("各來源入選則數：%s", "、".join(f"{k} {v}" for k, v in counts.items()))
     return candidates
 
 
